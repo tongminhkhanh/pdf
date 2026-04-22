@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Máy Quét - Mobile</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f2f2f6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      color: #333;
+    }
+    .container {
+      text-align: center;
+      padding: 24px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .title {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 30px;
+    }
+    .capture-btn {
+      background-color: #007aff;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 150px;
+      height: 150px;
+      font-size: 18px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 30px auto;
+      transition: transform 0.1s;
+    }
+    .capture-btn:active {
+      transform: scale(0.95);
+      background-color: #005bb5;
+    }
+    .capture-btn svg {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 8px;
+      display: block;
+    }
+    input[type="file"] {
+      display: none;
+    }
+    .status {
+      font-size: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      min-height: 24px;
+      font-weight: 500;
+    }
+    .status.loading { color: #8a6d3b; background: #fcf8e3; }
+    .status.success { color: #3c763d; background: #dff0d8; }
+    .status.error { color: #a94442; background: #f2dede; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="title">Tải Ảnh Lên Server</div>
+    
+    <!-- Hidden file input directly launching camera via capture="environment" -->
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" />
+    
+    <button class="capture-btn" id="captureBtn" aria-label="Chụp ảnh">
+      <div>
+        <svg fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 15a4 4 0 100-8 4 4 0 000 8z" />
+          <path d="M21 7h-3.17L16 4.6A1.97 1.97 0 0014.63 4h-5.26c-.52 0-1.02.21-1.37.59L6.17 7H3c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zM12 17c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>
+        </svg>
+        Chụp Ảnh
+      </div>
+    </button>
+    
+    <div id="statusIndicator" class="status" style="display: none;"></div>
+  </div>
+
+  <script>
+    const captureBtn = document.getElementById('captureBtn');
+    const cameraInput = document.getElementById('cameraInput');
+    const statusIndicator = document.getElementById('statusIndicator');
+
+    captureBtn.addEventListener('click', () => {
+      cameraInput.click();
+    });
+
+    cameraInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('image', file);
+
+      showStatus('Đang tải lên...', 'loading');
+
+      try {
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await response.json();
+        if (response.ok) {
+          showStatus('Thành công! Ảnh đã được gửi.', 'success');
+        } else {
+          showStatus('Lỗi: ' + (data.error || 'Tải lên thất bại'), 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        showStatus('Lỗi kết nối Server', 'error');
+      } finally {
+        cameraInput.value = ''; // Reset for next capture
+        setTimeout(() => {
+          if (statusIndicator.className.includes('success')) {
+            showStatus('', '');
+          }
+        }, 3000);
+      }
+    });
+
+    function showStatus(text, type) {
+      if (!text) {
+        statusIndicator.style.display = 'none';
+        return;
+      }
+      statusIndicator.textContent = text;
+      statusIndicator.className = `status ${type}`;
+      statusIndicator.style.display = 'block';
+    }
+  </script>
+</body>
+</html>

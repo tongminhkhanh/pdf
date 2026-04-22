@@ -1,0 +1,6 @@
+{
+  "name": "Local WiFi Scanner",
+  "description": "Máy quét tài liệu qua camera điện thoại và xuất sang PDF trên Desktop qua Local WiFi",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
